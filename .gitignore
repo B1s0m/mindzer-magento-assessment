@@ -1,0 +1,31 @@
+src/
+compose.versions.yaml
+# Magento source
+# /src/*
+# !/src/composer.json
+# !/src/composer.lock
+# !/src/app/
+
+# /src/app/*
+# !/src/app/code/
+# !/src/app/design/
+# !/src/app/etc/
+
+# /src/app/etc/*
+# !/src/app/etc/config.php
+
+# # Sensitive files
+# auth.json
+# env.php
+# .env
+# *.pem
+# *.key
+# *.sql
+# *.sql.gz
+
+# # Dependencies
+# node_modules/
+# vendor/
+
+# # IDE
+# .idea/
