@@ -1,31 +1,40 @@
-src/
+# Ignore Magento core files
+/src/*
+
+# Include Composer files
+!/src/composer.json
+!/src/composer.lock
+
+# Include app directory
+!/src/app/
+/src/app/*
+
+# Include custom modules and themes
+!/src/app/code/
+!/src/app/design/
+
+# Include Magento module configuration
+!/src/app/etc/
+/src/app/etc/*
+!/src/app/etc/config.php
+
+# Environment files
+/env/*
+!/env/.gitkeep
+
 compose.versions.yaml
-# Magento source
-# /src/*
-# !/src/composer.json
-# !/src/composer.lock
-# !/src/app/
 
-# /src/app/*
-# !/src/app/code/
-# !/src/app/design/
-# !/src/app/etc/
+# Sensitive files
+auth.json
+env.php
+.env
+.env.*
+*.pem
+*.key
 
-# /src/app/etc/*
-# !/src/app/etc/config.php
+# Dependencies
+vendor/
+node_modules/
 
-# # Sensitive files
-# auth.json
-# env.php
-# .env
-# *.pem
-# *.key
-# *.sql
-# *.sql.gz
-
-# # Dependencies
-# node_modules/
-# vendor/
-
-# # IDE
-# .idea/
+# Generated files
+*.log
