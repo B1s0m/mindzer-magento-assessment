@@ -1,8 +1,21 @@
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Sales:etc/sales.xsd">
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Sales:etc/sales.xsd">
+
     <section name="quote">
         <group name="totals">
-            <item name="mindzer_giftwrap" instance="Mindzer\GiftMessagePlus\Model\Total\Quote\GiftWrapFee" sort_order="410"/>
+            <item name="mindzer_giftwrap"
+                  instance="Mindzer\GiftMessagePlus\Model\Total\Quote\GiftWrapFee"
+                  sort_order="410"/>
         </group>
     </section>
+
+    <section name="order_invoice">
+        <group name="totals">
+            <item name="mindzer_giftwrap"
+                  instance="Mindzer\GiftMessagePlus\Model\Total\Invoice\GiftWrapFee"
+                  sort_order="300"/>
+        </group>
+    </section>
+
 </config>

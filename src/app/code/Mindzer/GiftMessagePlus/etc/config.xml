@@ -1,10 +1,16 @@
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <mindzer_giftmessage>
             <general>
                 <enabled>1</enabled>
                 <wrap_fee>10</wrap_fee>
+                <sales>
+                    <totals_sort>
+                        <mindzer_giftwrap>45</mindzer_giftwrap>
+                    </totals_sort>
+                </sales>
             </general>
         </mindzer_giftmessage>
     </default>

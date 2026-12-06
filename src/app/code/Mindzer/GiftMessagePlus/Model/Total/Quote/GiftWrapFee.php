@@ -65,17 +65,55 @@ class GiftWrapFee extends AbstractTotal
         return $this;
     }
 
-    public function fetch(Quote $quote, Total $total)
-    {
-        $amount = (float) $total->getData(self::CODE . '_amount');
-        if ($amount <= 0) {
-            return [];
+
+// modify funcation
+
+/**
+ * Calculate the gift wrapping fee from existing quote items
+ * because the fee amount is not always available in the total data.
+ *
+ * This ensures the gift wrapping fee appears in the cart summary
+ * without modifying the database schema.
+ */
+
+   public function fetch(Quote $quote, Total $total)
+{
+    $storeId = (int) $quote->getStoreId();
+
+    if (!$this->config->isEnabled($storeId)) {
+        return [];
+    }
+
+    $wrappedQty = 0.0;
+
+    foreach ($total->getData('address_quote_items') ?? [] as $item) {
+        if ($item->getParentItem()) {
+            continue;
         }
 
-        return [
-            'code' => self::CODE,
-            'title' => __('Gift Wrapping'),
-            'value' => $amount,
-        ];
+        if ((int) $item->getData('mindzer_gift_wrap') === 1) {
+            $wrappedQty += (float) $item->getQty();
+        }
     }
+
+    $baseAmount = $wrappedQty * $this->config->getWrapFee($storeId);
+
+    $amount = round(
+        $this->priceCurrency->convert(
+            $baseAmount,
+            $quote->getStore()
+        ),
+        4
+    );
+
+    if ($amount <= 0) {
+        return [];
+    }
+
+    return [
+        'code' => self::CODE,
+        'title' => __('Gift Wrapping'),
+        'value' => $amount,
+    ];
+}
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="checkout.cart.totals">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="mindzer_giftwrap"
+                   as="mindzer_giftwrap"
+                   template="Mindzer_GiftMessagePlus::cart/gift-wrap-total.phtml"/>
+        </referenceBlock>
+    </body>
+</page>
