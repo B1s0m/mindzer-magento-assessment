@@ -1,1 +1,0 @@
-# mindzer-magento-assessment

@@ -8,7 +8,7 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Store\Model\StoreManagerInterface;
 use Mindzer\EcoRating\Model\EmissionCalculator;
-
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 class EcoRatingCalculator
 {
     private const MIN_WEIGHT_KG = 0.1;
@@ -49,57 +49,114 @@ class EcoRatingCalculator
         'D' => 8.1,
     ];
 
+    private CollectionFactory $collectionFactory;
+
     public $productRepository;
     public $storeManager;
     public $emissionCalculator;
+   
 
-    public function __construct(
-        ProductRepositoryInterface $productRepository,
-        StoreManagerInterface $storeManager,
-        EmissionCalculator $emissionCalculator
+   public function __construct(
+    ProductRepositoryInterface $productRepository,
+    StoreManagerInterface $storeManager,
+    EmissionCalculator $emissionCalculator,
+    CollectionFactory $collectionFactory
     ) {
         $this->productRepository = $productRepository;
         $this->storeManager = $storeManager;
         $this->emissionCalculator = $emissionCalculator;
+        $this->collectionFactory = $collectionFactory;
     }
 
     public function calculate(ProductInterface $product): string
-    {
-        $variants = [$product];
-        if ($product->getTypeId() === Configurable::TYPE_CODE) {
-            $variants = $product->getTypeInstance()->getUsedProducts($product) ?: [$product];
-        }
+{
+    $variants = [$product];
 
-        $storeId = (int) $this->storeManager->getStore()->getId();
-        $scores = [];
-        foreach ($variants as $variant) {
-            $variant = $this->productRepository->getById((int) $variant->getId(), false, $storeId, true);
-            $materials = $this->getMaterials($variant) ?: $this->getMaterials($product);
-            $weight = max((float) $variant->getWeight(), self::MIN_WEIGHT_KG);
-            $scores[] = $this->getCo2PerKg($materials) * $weight;
-        }
+    $storeId = (int) $this->storeManager
+        ->getStore()->getId();
 
-        $co2 = array_sum($scores) / count($scores);
-        if ((bool) $product->getData('eco_collection')) {
-            $co2 *= self::ECO_COLLECTION_MULTIPLIER;
-        }
-        if ((bool) $product->getData('performance_fabric')) {
-            $co2 *= self::PERFORMANCE_FABRIC_MULTIPLIER;
-        }
+    if ($product->getTypeId() === Configurable::TYPE_CODE) {
 
-        $confidence = $this->emissionCalculator->calculate($co2, (string) $product->getSku());
-        if ($confidence < self::MIN_CONFIDENCE) {
-            $co2 *= self::LOW_CONFIDENCE_PENALTY;
-        }
+        $usedProducts = $product->getTypeInstance()
+            ->getUsedProducts($product);
 
-        foreach (self::THRESHOLDS as $rating => $limit) {
-            if ($co2 <= $limit) {
-                return $rating;
+        if ($usedProducts) {
+
+            $variantIds = array_map(
+                static fn ($variant): int => (int) $variant->getId(),
+                $usedProducts
+            );
+
+            // Load required variant attributes in bulk.
+            $collection = $this->collectionFactory->create();
+
+            $collection->setStoreId($storeId)
+                ->addIdFilter($variantIds)
+                ->addAttributeToSelect([
+                    'material',
+                    'weight'
+                ]);
+
+            $loadedVariants = $collection->getItems();
+
+            $variants = [];
+
+            foreach ($variantIds as $variantId) {
+                $variants[] = $loadedVariants[$variantId]
+                    ?? $this->productRepository->getById(
+                        $variantId,
+                        false,
+                        $storeId
+                    );
             }
         }
-
-        return 'E';
     }
+
+    // Retrieve parent materials once.
+    $parentMaterials = $this->getMaterials($product);
+
+    $scores = [];
+
+    foreach ($variants as $variant) {
+
+        $materials = $this->getMaterials($variant)
+            ?: $parentMaterials;
+
+        $weight = max(
+            (float) $variant->getWeight(),
+            self::MIN_WEIGHT_KG
+        );
+
+        $scores[] = $this->getCo2PerKg($materials) * $weight;
+    }
+
+    $co2 = array_sum($scores) / count($scores);
+
+    if ((bool) $product->getData('eco_collection')) {
+        $co2 *= self::ECO_COLLECTION_MULTIPLIER;
+    }
+
+    if ((bool) $product->getData('performance_fabric')) {
+        $co2 *= self::PERFORMANCE_FABRIC_MULTIPLIER;
+    }
+
+    $confidence = $this->emissionCalculator->calculate(
+        $co2,
+        (string) $product->getSku()
+    );
+
+    if ($confidence < self::MIN_CONFIDENCE) {
+        $co2 *= self::LOW_CONFIDENCE_PENALTY;
+    }
+
+    foreach (self::THRESHOLDS as $rating => $limit) {
+        if ($co2 <= $limit) {
+            return $rating;
+        }
+    }
+
+    return 'E';
+}
 
     public function getMaterials(ProductInterface $product): array
     {
